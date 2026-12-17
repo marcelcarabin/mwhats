@@ -138,8 +138,9 @@ final class Backend {
             .appendingPathComponent("Logs/Mwhats.log")
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
         if size == 0 || size > 2_000_000 {
-            FileManager.default.createFile(atPath: url.path, contents: nil)
+            FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
         }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         guard let handle = try? FileHandle(forWritingTo: url) else { return FileHandle.nullDevice }
         handle.seekToEndOfFile()
         return handle

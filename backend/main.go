@@ -288,10 +288,18 @@ func (a *app) commands(ctx context.Context) {
 	}
 }
 
-// wipe forgets every stored chat. Used when the account is unlinked.
+// wipe forgets every stored chat, photo and avatar. Used when the account is unlinked.
 func (a *app) wipe() {
 	a.db.Exec("DELETE FROM messages")
 	a.db.Exec("DELETE FROM chats")
+	a.db.Exec("DELETE FROM avatars")
+	for _, name := range []string{"media", "avatars"} {
+		os.RemoveAll(filepath.Join(a.dir, name))
+	}
+	os.MkdirAll(filepath.Join(a.dir, "avatars"), 0o700)
+	// Rewrite the database file and empty the write-ahead log so deleted rows do not linger on disk.
+	a.db.Exec("VACUUM")
+	a.db.Exec("PRAGMA wal_checkpoint(TRUNCATE)")
 }
 
 func (a *app) handle(raw any) {
